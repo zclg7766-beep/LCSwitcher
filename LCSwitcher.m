@@ -1748,11 +1748,11 @@ static void LCApplyScreenScaleNow(void) {
     self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:0.0].CGPath;
     [CATransaction commit];
 
-    // 全屏版：面板顶到屏幕顶 edge、底到屏幕底 edge，像真桌面一样；底部 Dock 留出 Home 指示条安全区
-    _controlsPanelBottomConstraint.constant = -(self.safeAreaInsets.bottom + 11.0);
+    // 全屏版：面板顶到屏幕顶 edge、底到屏幕底 edge，像真桌面一样；底部 Dock 离底边 16pt（苹果 Dock 实测），图标区顶部留出状态栏+30pt，第一行落在苹果桌面的位置
+    _controlsPanelBottomConstraint.constant = -16.0;
     if (_scrollView) {
-        CGFloat topInset = self.safeAreaInsets.top + 14.0;
-        CGFloat bottomInset = (_isScalePopoverOpen ? 198.0 : 120.0) + self.safeAreaInsets.bottom;
+        CGFloat topInset = self.safeAreaInsets.top + 30.0;
+        CGFloat bottomInset = (_isScalePopoverOpen ? 223.0 : 145.0);
         if (_scrollView.contentInset.top != topInset || _scrollView.contentInset.bottom != bottomInset) {
             _scrollView.contentInset = UIEdgeInsetsMake(topInset, 0.0, bottomInset, 0.0);
         }
@@ -1804,6 +1804,12 @@ static void LCApplyScreenScaleNow(void) {
     _scrollView.contentInset = UIEdgeInsetsMake(14.0, 0.0, 76.0, 0.0);
     [_contentContainerView addSubview:_scrollView];
 
+    // 全屏版：面板内向右滑回到 LiveContainer 主界面；滚动手势先等右滑手势失败，避免右滑被上下滚动吃掉
+    UISwipeGestureRecognizer *homeSwipe = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(handleDrawerSwipeHome:)];
+    homeSwipe.direction = UISwipeGestureRecognizerDirectionRight;
+    [self addGestureRecognizer:homeSwipe];
+    [_scrollView.panGestureRecognizer requireGestureRecognizerToFail:homeSwipe];
+
     _stackView = [[UIStackView alloc] init];
     _stackView.translatesAutoresizingMaskIntoConstraints = NO;
     _stackView.axis = UILayoutConstraintAxisVertical;
@@ -1832,8 +1838,8 @@ static void LCApplyScreenScaleNow(void) {
     _borderGradientLayer.mask = _borderMaskLayer;
     [_contentContainerView.layer addSublayer:_borderGradientLayer];
 
-    // 全屏版：底部 Dock 的底边约束单独存一份，跟着安全区走（Home 指示条上面 11pt）
-    _controlsPanelBottomConstraint = [_controlsPanel.bottomAnchor constraintEqualToAnchor:_contentContainerView.bottomAnchor constant:-11.0];
+    // 全屏版：底部 Dock 的底边约束单独存一份，离底边 16pt（苹果 Dock 实测）
+    _controlsPanelBottomConstraint = [_controlsPanel.bottomAnchor constraintEqualToAnchor:_contentContainerView.bottomAnchor constant:-16.0];
 
     [NSLayoutConstraint activateConstraints:@[
         [_scrollView.topAnchor constraintEqualToAnchor:_contentContainerView.topAnchor],
@@ -1841,21 +1847,27 @@ static void LCApplyScreenScaleNow(void) {
         [_scrollView.trailingAnchor constraintEqualToAnchor:_contentContainerView.trailingAnchor],
         [_scrollView.bottomAnchor constraintEqualToAnchor:_contentContainerView.bottomAnchor],
 
-        [_controlsPanel.leadingAnchor constraintEqualToAnchor:_contentContainerView.leadingAnchor constant:11.0],
-        [_controlsPanel.trailingAnchor constraintEqualToAnchor:_contentContainerView.trailingAnchor constant:-11.0],
+        [_controlsPanel.leadingAnchor constraintEqualToAnchor:_contentContainerView.leadingAnchor constant:16.0],
+        [_controlsPanel.trailingAnchor constraintEqualToAnchor:_contentContainerView.trailingAnchor constant:-16.0],
         _controlsPanelBottomConstraint,
 
         [_stackView.topAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.topAnchor],
-        [_stackView.leadingAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.leadingAnchor constant:12.0],
-        [_stackView.trailingAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.trailingAnchor constant:-12.0],
+        [_stackView.leadingAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.leadingAnchor constant:23.0],
+        [_stackView.trailingAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.trailingAnchor constant:-23.0],
         [_stackView.bottomAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.bottomAnchor],
-        [_stackView.widthAnchor constraintEqualToAnchor:_scrollView.frameLayoutGuide.widthAnchor constant:-24.0]
+        [_stackView.widthAnchor constraintEqualToAnchor:_scrollView.frameLayoutGuide.widthAnchor constant:-46.0]
     ]];
 }
 
 - (void)handleClose {
     if (self.onUserInteraction) self.onUserInteraction();
     if (self.onClose) self.onClose();
+}
+
+// 全屏版：面板内向右滑，回到 LiveContainer 主界面（与底部主页按钮相同）
+- (void)handleDrawerSwipeHome:(UISwipeGestureRecognizer *)gesture {
+    if (gesture.state != UIGestureRecognizerStateRecognized) return;
+    [self handleReturnHome];
 }
 
 - (void)handleReturnHome {
@@ -1879,7 +1891,7 @@ static void LCApplyScreenScaleNow(void) {
     [btn addTarget:self action:@selector(handleTileTouchUp:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
     [btn addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
 
-    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:28.0 weight:UIImageSymbolWeightSemibold];
+    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:34.0 weight:UIImageSymbolWeightSemibold];
     UIImageView *iv = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbolName withConfiguration:cfg]];
     iv.translatesAutoresizingMaskIntoConstraints = NO;
     iv.userInteractionEnabled = NO;
@@ -1890,12 +1902,12 @@ static void LCApplyScreenScaleNow(void) {
     if (outTitleLabel) *outTitleLabel = nil;
 
     [NSLayoutConstraint activateConstraints:@[
-        [btn.heightAnchor constraintEqualToConstant:60.0],
-        [btn.widthAnchor constraintEqualToConstant:60.0],
+        [btn.heightAnchor constraintEqualToConstant:69.0],
+        [btn.widthAnchor constraintEqualToConstant:69.0],
         [iv.centerXAnchor constraintEqualToAnchor:btn.centerXAnchor],
         [iv.centerYAnchor constraintEqualToAnchor:btn.centerYAnchor],
-        [iv.widthAnchor constraintEqualToConstant:28.0],
-        [iv.heightAnchor constraintEqualToConstant:28.0]
+        [iv.widthAnchor constraintEqualToConstant:34.0],
+        [iv.heightAnchor constraintEqualToConstant:34.0]
     ]];
     return btn;
 }
@@ -2013,7 +2025,7 @@ static void LCApplyScreenScaleNow(void) {
     _bottomDockContainer = [[UIView alloc] init];
     _bottomDockContainer.translatesAutoresizingMaskIntoConstraints = NO;
     _bottomDockContainer.backgroundColor = [UIColor colorWithRed:0.07 green:0.08 blue:0.12 alpha:0.62];
-    _bottomDockContainer.layer.cornerRadius = 28.0;
+    _bottomDockContainer.layer.cornerRadius = 32.0;
     _bottomDockContainer.layer.cornerCurve = kCACornerCurveContinuous;
     _bottomDockContainer.layer.borderWidth = 0.65;
     _bottomDockContainer.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.18].CGColor;
@@ -2027,15 +2039,14 @@ static void LCApplyScreenScaleNow(void) {
     _bottomButtonsStack = [[UIStackView alloc] init];
     _bottomButtonsStack.translatesAutoresizingMaskIntoConstraints = NO;
     _bottomButtonsStack.axis = UILayoutConstraintAxisHorizontal;
-    _bottomButtonsStack.spacing = 4.0;
+    _bottomButtonsStack.spacing = 27.0;
     _bottomButtonsStack.alignment = UIStackViewAlignmentCenter;
     _bottomButtonsStack.distribution = UIStackViewDistributionEqualSpacing;
     [_bottomDockContainer addSubview:_bottomButtonsStack];
 
     [NSLayoutConstraint activateConstraints:@[
-        [_bottomDockContainer.heightAnchor constraintEqualToConstant:92.0],
-        [_bottomButtonsStack.leadingAnchor constraintEqualToAnchor:_bottomDockContainer.leadingAnchor constant:6.0],
-        [_bottomButtonsStack.trailingAnchor constraintEqualToAnchor:_bottomDockContainer.trailingAnchor constant:-6.0],
+        [_bottomDockContainer.heightAnchor constraintEqualToConstant:117.0],
+        [_bottomButtonsStack.centerXAnchor constraintEqualToAnchor:_bottomDockContainer.centerXAnchor],
         [_bottomButtonsStack.topAnchor constraintEqualToAnchor:_bottomDockContainer.topAnchor constant:5.0],
         [_bottomButtonsStack.bottomAnchor constraintEqualToAnchor:_bottomDockContainer.bottomAnchor constant:-5.0]
     ]];
@@ -2101,7 +2112,7 @@ static void LCApplyScreenScaleNow(void) {
     [UIView animateWithDuration:0.24 delay:0 usingSpringWithDamping:0.86 initialSpringVelocity:0.4 options:UIViewAnimationOptionCurveEaseInOut animations:^{
         self->_scalePopoverBar.alpha = expand ? 1.0 : 0.0;
         self->_scaleActionButton.backgroundColor = expand ? [[UIColor systemIndigoColor] colorWithAlphaComponent:0.35] : [UIColor clearColor];
-        self->_scrollView.contentInset = UIEdgeInsetsMake(self.safeAreaInsets.top + 14.0, 0.0, (expand ? 198.0 : 120.0) + self.safeAreaInsets.bottom, 0.0);
+        self->_scrollView.contentInset = UIEdgeInsetsMake(self.safeAreaInsets.top + 30.0, 0.0, (expand ? 223.0 : 145.0), 0.0);
         [self layoutIfNeeded];
     } completion:^(BOOL finished) {
         if (!self->_isScalePopoverOpen) {
@@ -2273,8 +2284,8 @@ static void LCApplyScreenScaleNow(void) {
             [_stackView addArrangedSubview:rowCard];
         }
     } else {
-        // 苹果桌面行距：4 列时行与行之间 24pt，和主屏幕一样
-        _stackView.spacing = (columns == 4) ? 24.0 : 11.0;
+        // 苹果桌面行距：4 列时行与行之间 17pt（行中心距 108.6，和主屏幕实测一样）
+        _stackView.spacing = (columns == 4) ? 17.0 : 11.0;
         for (NSUInteger i = 0; i < count; i += columns) {
             UIStackView *rowStack = [[UIStackView alloc] init];
             rowStack.axis = UILayoutConstraintAxisHorizontal;
@@ -2484,15 +2495,15 @@ static void LCApplyScreenScaleNow(void) {
     tile.translatesAutoresizingMaskIntoConstraints = NO;
     tile.backgroundColor = [UIColor clearColor];
 
-    // 苹果桌面尺寸：4 列时图标 60pt（和 iPhone 主屏幕一样大）
-    CGFloat iconSide = (columns == 5) ? 38.0 : (columns == 3 ? 48.0 : 60.0);
+    // 苹果桌面实测尺寸（iPhone 16 Pro Max）：图标 69pt，第一行中心 y=128，第一列中心 x=69，行距 108.6
+    CGFloat iconSide = (columns == 5) ? 38.0 : (columns == 3 ? 48.0 : 69.0);
     UIImage *rawIcon = app.icon ?: [UIImage systemImageNamed:@"app.fill"];
     UIImageView *iconView = [[UIImageView alloc] init];
     // 全彩原生图标展示（告别灰白图标），通过右上角发光状态点区分前台/后台运行态
     iconView.image = rawIcon;
     iconView.alpha = isRunning ? 1.0 : 0.90;
     iconView.contentMode = UIViewContentModeScaleAspectFill;
-    iconView.layer.cornerRadius = (columns == 5) ? 9.5 : 13.5;
+    iconView.layer.cornerRadius = (columns == 5) ? 9.5 : 15.5;
     iconView.layer.cornerCurve = kCACornerCurveContinuous;
     iconView.clipsToBounds = YES;
     iconView.layer.borderWidth = isForeground ? 1.4 : 0.0;
@@ -3540,7 +3551,7 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
 
 @end
 
-@interface LCSwitcherOverlayController : UIViewController <UIGestureRecognizerDelegate>
+@interface LCSwitcherOverlayController : UIViewController
 
 @property (nonatomic, strong) LCSwitcherBeadView *beadView;
 @property (nonatomic, strong) LCSwitcherDrawerView *drawerView;
@@ -3772,11 +3783,6 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
     self.drawerView.onUserInteraction = ^{
         [weakSelf resetInactivityTimer];
     };
-    // 全屏版：面板内向右滑动，回到 LiveContainer 主界面（与底部主页按钮相同）
-    UISwipeGestureRecognizer *homeSwipe = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(handleDrawerSwipeHome:)];
-    homeSwipe.direction = UISwipeGestureRecognizerDirectionRight;
-    homeSwipe.delegate = self;
-    [self.drawerView addGestureRecognizer:homeSwipe];
     [self.view addSubview:self.drawerView];
 
     // 2.5 多任务切换器使用独立窗口，这里只监听会话变化
@@ -3997,22 +4003,6 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
     if (gesture.state == UIGestureRecognizerStateBegan) {
         [self setDrawerOpen:NO animated:YES];
     }
-}
-
-// 全屏版：面板内向右滑动，回到 LiveContainer 主界面（与底部主页按钮相同）
-- (void)handleDrawerSwipeHome:(UISwipeGestureRecognizer *)gesture {
-    if (gesture.state != UIGestureRecognizerStateRecognized) return;
-    if (!self.isDrawerOpen) return;
-    UIImpactFeedbackGenerator *feedback = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
-    [feedback impactOccurred];
-    [self setDrawerOpen:NO animated:YES];
-    [LCSwitcher presentTransitionAndReturnHomeWithCompletion:nil];
-}
-
-// 全屏版：右滑手势要和图标网格的上下滚动同时识别，否则会被滚动手势吃掉
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
-    if ([gestureRecognizer isKindOfClass:[UISwipeGestureRecognizer class]]) return YES;
-    return NO;
 }
 
 - (void)setDrawerOpen:(BOOL)open animated:(BOOL)animated {
