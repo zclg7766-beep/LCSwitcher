@@ -2082,7 +2082,7 @@ static void LCApplyScreenScaleNow(void) {
     if (expand) _scalePopoverBar.hidden = NO;
     [UIView animateWithDuration:0.24 delay:0 usingSpringWithDamping:0.86 initialSpringVelocity:0.4 options:UIViewAnimationOptionCurveEaseInOut animations:^{
         self->_scalePopoverBar.alpha = expand ? 1.0 : 0.0;
-        self->_scaleActionButton.backgroundColor = expand ? [[UIColor systemIndigoColor] colorWithAlphaComponent:0.35] : [UIColor clearColor];
+        self->_scaleActionButton.backgroundColor = expand ? [[UIColor systemIndigoColor] colorWithAlphaComponent:0.35] : [UIColor colorWithWhite:1.0 alpha:0.12];
         self->_scrollView.contentInset = UIEdgeInsetsMake(self.safeAreaInsets.top + 30.0, 0.0, (expand ? 223.0 : 145.0), 0.0);
         [self layoutIfNeeded];
     } completion:^(BOOL finished) {
@@ -2103,7 +2103,7 @@ static void LCApplyScreenScaleNow(void) {
 
 - (void)setAutoRotateEnabled:(BOOL)enabled {
     _isAutoRotateOn = enabled;
-    _rotateActionButton.backgroundColor = enabled ? [[UIColor systemGreenColor] colorWithAlphaComponent:0.30] : [UIColor clearColor];
+    _rotateActionButton.backgroundColor = enabled ? [[UIColor systemGreenColor] colorWithAlphaComponent:0.30] : [UIColor colorWithWhite:1.0 alpha:0.12];
     _rotateActionTitleLabel.text = enabled ? @"旋转中" : @"旋转";
 }
 
@@ -2125,7 +2125,7 @@ static void LCApplyScreenScaleNow(void) {
 }
 
 - (void)setTrueFullscreenActive:(BOOL)active {
-    _fullscreenActionButton.backgroundColor = active ? [[UIColor systemOrangeColor] colorWithAlphaComponent:0.30] : [UIColor clearColor];
+    _fullscreenActionButton.backgroundColor = active ? [[UIColor systemOrangeColor] colorWithAlphaComponent:0.30] : [UIColor colorWithWhite:1.0 alpha:0.12];
     _fullscreenActionTitleLabel.text = active ? @"退出全屏" : @"全屏";
 }
 
