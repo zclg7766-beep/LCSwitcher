@@ -1743,8 +1743,8 @@ static void LCApplyScreenScaleNow(void) {
     _glassSheenLayer.frame = _contentContainerView.bounds;
     _borderGradientLayer.frame = _contentContainerView.bounds;
     CGRect borderRect = CGRectInset(_contentContainerView.bounds, 0.5, 0.5);
-    _borderMaskLayer.path = [UIBezierPath bezierPathWithRoundedRect:borderRect cornerRadius:31.5].CGPath;
-    self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:32.0].CGPath;
+    _borderMaskLayer.path = [UIBezierPath bezierPathWithRoundedRect:borderRect cornerRadius:0.0].CGPath;
+    self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:0.0].CGPath;
     [CATransaction commit];
 }
 
@@ -1761,7 +1761,8 @@ static void LCApplyScreenScaleNow(void) {
     _contentContainerView = [[UIView alloc] initWithFrame:self.bounds];
     _contentContainerView.clipsToBounds = YES;
     _contentContainerView.backgroundColor = [UIColor colorWithRed:0.06 green:0.07 blue:0.11 alpha:0.24];
-    _contentContainerView.layer.cornerRadius = 32.0;
+    // 全屏版：内层容器直角铺满，不再是 32pt 圆角悬浮窗
+    _contentContainerView.layer.cornerRadius = 0.0;
     _contentContainerView.layer.cornerCurve = kCACornerCurveContinuous;
     [self addSubview:_contentContainerView];
 
@@ -3922,15 +3923,14 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
     CGFloat edgeX = _isBeadPinnedRight ? (size.width - edgeW) : 0.0;
     _edgeSwipeView.frame = CGRectMake(edgeX, safeTop + 20.0, edgeW, MAX(size.height - safeTop - safeBottom - 40.0, 120.0));
 
-    BOOL isListMode = (LCSharedGridColumns() == 1);
-    CGFloat maxDrawerH = MAX(size.height - safeTop - safeBottom - 36.0, 240.0);
-    CGFloat drawerH = MIN(isListMode ? 404.0 : 368.0, maxDrawerH);
-    CGFloat drawerY = safeTop + (size.height - safeTop - safeBottom - drawerH) / 2.0;
-    CGFloat drawerActualW = MIN(isListMode ? 260.0 : 296.0, size.width - 28.0);
+    // 全屏版：抽屉铺满整个屏幕（安全区内），不再是居中的小悬浮窗
+    CGFloat drawerActualW = size.width;
+    CGFloat drawerH = size.height - safeTop - safeBottom;
+    CGFloat drawerY = safeTop;
 
     if (CGAffineTransformIsIdentity(self.drawerView.transform)) {
         if (self.isDrawerOpen) {
-            CGFloat drawerX = _isBeadPinnedRight ? (size.width - drawerActualW - 10.0) : 10.0;
+            CGFloat drawerX = 0.0;
             self.drawerView.frame = CGRectMake(drawerX, drawerY, drawerActualW, drawerH);
         } else {
             CGFloat drawerHiddenX = _isBeadPinnedRight ? (size.width + 24.0) : (-drawerActualW - 24.0);
@@ -3993,13 +3993,12 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
     UIEdgeInsets insets = self.view.safeAreaInsets;
     CGFloat safeTop = insets.top > 0 ? insets.top : 44.0;
     CGFloat safeBottom = insets.bottom > 0 ? insets.bottom : 34.0;
-    BOOL isListMode = (LCSharedGridColumns() == 1);
-    CGFloat maxDrawerH = MAX(size.height - safeTop - safeBottom - 36.0, 240.0);
-    CGFloat drawerH = MIN(isListMode ? 404.0 : 368.0, maxDrawerH);
-    CGFloat drawerY = safeTop + (size.height - safeTop - safeBottom - drawerH) / 2.0;
-    CGFloat drawerActualW = MIN(isListMode ? 260.0 : 296.0, size.width - 28.0);
+    // 全屏版：抽屉铺满整个屏幕（安全区内），不再是居中的小悬浮窗
+    CGFloat drawerActualW = size.width;
+    CGFloat drawerH = size.height - safeTop - safeBottom;
+    CGFloat drawerY = safeTop;
 
-    CGFloat openX = _isBeadPinnedRight ? (size.width - drawerActualW - 10.0) : 10.0;
+    CGFloat openX = 0.0;
     CGFloat beadCenterY = self.beadView.center.y;
     CGFloat drawerCenterY = drawerY + drawerH * 0.5;
     CGFloat morphDY = beadCenterY - drawerCenterY;
