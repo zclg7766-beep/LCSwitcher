@@ -2039,7 +2039,7 @@ static void LCApplyScreenScaleNow(void) {
                                                            action:@selector(handleToggleScalePopover)];
     [_bottomButtonsStack addArrangedSubview:_scaleActionButton];
 
-    _pipActionButton = [self createBottomActionButtonWithSymbol:@"pip.enter"
+    _pipActionButton = [self createBottomActionButtonWithSymbol:@"pip"
                                                           title:@"画中画"
                                                           tint:[UIColor colorWithRed:0.42 green:0.90 blue:0.92 alpha:1.0]
                                                      titleLabel:&_pipActionTitleLabel
@@ -2190,7 +2190,8 @@ static void LCApplyScreenScaleNow(void) {
 }
 
 - (void)setPiPActive:(BOOL)active {
-    _pipActionButton.backgroundColor = active ? [[UIColor systemTealColor] colorWithAlphaComponent:0.32] : [UIColor clearColor];
+    // 全屏版：没开画中画时也要保留和其他按钮一样的底色块（之前是透明，显得这个按钮没有蒙皮）
+    _pipActionButton.backgroundColor = active ? [[UIColor systemTealColor] colorWithAlphaComponent:0.32] : [UIColor colorWithWhite:1.0 alpha:0.12];
     _pipActionTitleLabel.text = active ? @"退出画中画" : @"画中画";
 }
 
