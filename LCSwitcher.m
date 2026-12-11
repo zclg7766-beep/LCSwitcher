@@ -1864,8 +1864,9 @@ static void LCApplyScreenScaleNow(void) {
                                           action:(SEL)action {
     UIButton *btn = [UIButton buttonWithType:UIButtonTypeCustom];
     btn.translatesAutoresizingMaskIntoConstraints = NO;
-    btn.backgroundColor = [UIColor clearColor];
-    btn.layer.cornerRadius = 15.0;
+    // 全屏版：Dock 按钮做成方形图标块（和苹果 Dock 里的方形 App 图标一样，圆角 15.5），底色微微亮起
+    btn.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.12];
+    btn.layer.cornerRadius = 15.5;
     btn.layer.cornerCurve = kCACornerCurveContinuous;
     btn.layer.borderWidth = 0.0;
     btn.accessibilityLabel = title;
@@ -5301,6 +5302,24 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
             }
             if (completion) completion(YES);
         });
+        // 全屏版：兜底——如果最小化后宿主被切到了后台（直接回了 iPhone 桌面），0.6 秒后把 LiveContainer 主页拉回前台；如果已经在主页面，什么都不做
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(600 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+            if ([UIApplication sharedApplication].applicationState == UIApplicationStateActive) return;
+            [self clearLaunchSelectionFromHost];
+            NSString *bundleId = [self hostBundleIdentifier];
+            Class wsClass = NSClassFromString(@"LSApplicationWorkspace");
+            id workspace = (wsClass && [wsClass respondsToSelector:@selector(defaultWorkspace)]) ? [wsClass performSelector:@selector(defaultWorkspace)] : nil;
+            if (!workspace || !bundleId.length) return;
+            SEL openSel = @selector(openApplicationWithBundleIdentifier:configuration:completionHandler:);
+            if (![workspace respondsToSelector:openSel]) {
+                openSel = NSSelectorFromString(@"openApplicationWithBundleIdentifier:usingConfiguration:completionHandler:");
+            }
+            if ([workspace respondsToSelector:openSel]) {
+                typedef void (*OpenAppFunc)(id, SEL, NSString *, id, void (^)(BOOL, NSError *));
+                OpenAppFunc openFunc = (OpenAppFunc)[workspace methodForSelector:openSel];
+                openFunc(workspace, openSel, bundleId, nil, nil);
+            }
+        });
         return;
     }
 
@@ -5607,6 +5626,30 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
                 terminateCurrentGuest();
             });
             return;
+        }
+    }
+
+    // 全屏版：直接请系统重新打开宿主 LiveContainer（比 URL Scheme 更稳，从进程内打自己的 URL 有时会被系统忽略），成功后再结束当前客体
+    NSString *bundleId = [self hostBundleIdentifier];
+    Class wsClass = NSClassFromString(@"LSApplicationWorkspace");
+    id workspace = (wsClass && [wsClass respondsToSelector:@selector(defaultWorkspace)]) ? [wsClass performSelector:@selector(defaultWorkspace)] : nil;
+    if (workspace && bundleId.length) {
+        SEL openSel = @selector(openApplicationWithBundleIdentifier:configuration:completionHandler:);
+        if (![workspace respondsToSelector:openSel]) {
+            openSel = NSSelectorFromString(@"openApplicationWithBundleIdentifier:usingConfiguration:completionHandler:");
+        }
+        if ([workspace respondsToSelector:openSel]) {
+            Class configClass = NSClassFromString(@"_LSOpenConfiguration") ?: objc_lookUpClass("_LSOpenConfiguration");
+            id config = configClass ? [[configClass alloc] init] : nil;
+            typedef void (*OpenAppFunc)(id, SEL, NSString *, id, void (^)(BOOL, NSError *));
+            OpenAppFunc openFunc = (OpenAppFunc)[workspace methodForSelector:openSel];
+            openFunc(workspace, openSel, bundleId, config, ^(BOOL ok, NSError *err) {
+                if (ok) {
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(150 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+                        terminateCurrentGuest();
+                    });
+                }
+            });
         }
     }
 
