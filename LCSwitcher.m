@@ -1891,7 +1891,7 @@ static void LCApplyScreenScaleNow(void) {
     [btn addTarget:self action:@selector(handleTileTouchUp:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
     [btn addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
 
-    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:34.0 weight:UIImageSymbolWeightSemibold];
+    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:44.0 weight:UIImageSymbolWeightSemibold];
     UIImageView *iv = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbolName withConfiguration:cfg]];
     iv.translatesAutoresizingMaskIntoConstraints = NO;
     iv.userInteractionEnabled = NO;
@@ -1906,8 +1906,8 @@ static void LCApplyScreenScaleNow(void) {
         [btn.widthAnchor constraintEqualToConstant:69.0],
         [iv.centerXAnchor constraintEqualToAnchor:btn.centerXAnchor],
         [iv.centerYAnchor constraintEqualToAnchor:btn.centerYAnchor],
-        [iv.widthAnchor constraintEqualToConstant:34.0],
-        [iv.heightAnchor constraintEqualToConstant:34.0]
+        [iv.widthAnchor constraintEqualToConstant:44.0],
+        [iv.heightAnchor constraintEqualToConstant:44.0]
     ]];
     return btn;
 }
@@ -2284,8 +2284,8 @@ static void LCApplyScreenScaleNow(void) {
             [_stackView addArrangedSubview:rowCard];
         }
     } else {
-        // 苹果桌面行距：4 列时行与行之间 17pt（行中心距 108.6，和主屏幕实测一样）
-        _stackView.spacing = (columns == 4) ? 17.0 : 11.0;
+        // 苹果桌面行距：4 列时行与行之间 13pt（实测行中心距 108.6，和主屏幕一样）
+        _stackView.spacing = (columns == 4) ? 13.0 : 11.0;
         for (NSUInteger i = 0; i < count; i += columns) {
             UIStackView *rowStack = [[UIStackView alloc] init];
             rowStack.axis = UILayoutConstraintAxisHorizontal;
