@@ -2240,7 +2240,9 @@ static void LCApplyScreenScaleNow(void) {
         }];
     }
 
-    const NSUInteger columns = LCSharedGridColumns();
+    // 设置里选 5 列时按 6 列排（图标大小和原来 5 列时一样）
+    const NSUInteger settingColumns = LCSharedGridColumns();
+    const NSUInteger columns = (settingColumns == 5) ? 6 : settingColumns;
     const BOOL showNames = LCSharedShowAppNames();
     NSUInteger count = orderedApps.count;
 
@@ -2268,7 +2270,7 @@ static void LCApplyScreenScaleNow(void) {
         for (NSUInteger i = 0; i < count; i += columns) {
             UIStackView *rowStack = [[UIStackView alloc] init];
             rowStack.axis = UILayoutConstraintAxisHorizontal;
-            rowStack.spacing = (columns == 5) ? 5.0 : 8.0;
+            rowStack.spacing = (columns >= 5) ? 5.0 : 8.0;
             rowStack.alignment = UIStackViewAlignmentTop;
             rowStack.distribution = UIStackViewDistributionFillEqually;
 
@@ -2475,14 +2477,14 @@ static void LCApplyScreenScaleNow(void) {
     tile.backgroundColor = [UIColor clearColor];
 
     // 苹果桌面实测尺寸（iPhone 16 Pro Max）：图标 69pt，第一行中心 y=128，第一列中心 x=69，行距 108.6
-    CGFloat iconSide = (columns == 5) ? 38.0 : (columns == 3 ? 48.0 : 69.0);
+    CGFloat iconSide = (columns >= 5) ? 38.0 : (columns == 3 ? 48.0 : 69.0);
     UIImage *rawIcon = app.icon ?: [UIImage systemImageNamed:@"app.fill"];
     UIImageView *iconView = [[UIImageView alloc] init];
     // 全彩原生图标展示（告别灰白图标），通过右上角发光状态点区分前台/后台运行态
     iconView.image = rawIcon;
     iconView.alpha = isRunning ? 1.0 : 0.90;
     iconView.contentMode = UIViewContentModeScaleAspectFill;
-    iconView.layer.cornerRadius = (columns == 5) ? 9.5 : 15.5;
+    iconView.layer.cornerRadius = (columns >= 5) ? 9.5 : 15.5;
     iconView.layer.cornerCurve = kCACornerCurveContinuous;
     iconView.clipsToBounds = YES;
     iconView.layer.borderWidth = isForeground ? 1.4 : 0.0;
@@ -2531,7 +2533,7 @@ static void LCApplyScreenScaleNow(void) {
         nameLabel.translatesAutoresizingMaskIntoConstraints = NO;
         nameLabel.userInteractionEnabled = NO;
         nameLabel.text = app.name;
-        nameLabel.font = [UIFont systemFontOfSize:(columns == 5 ? 9.5 : 12.0) weight:(isForeground ? UIFontWeightSemibold : UIFontWeightRegular)];
+        nameLabel.font = [UIFont systemFontOfSize:(columns >= 5 ? 9.5 : 12.0) weight:(isForeground ? UIFontWeightSemibold : UIFontWeightRegular)];
         nameLabel.textColor = isRunning ? [UIColor colorWithWhite:1.0 alpha:(isForeground ? 1.0 : 0.88)] : [UIColor colorWithWhite:1.0 alpha:0.52];
         nameLabel.textAlignment = NSTextAlignmentCenter;
         nameLabel.numberOfLines = 1;
