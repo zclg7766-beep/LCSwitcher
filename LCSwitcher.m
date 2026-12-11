@@ -1851,7 +1851,8 @@ static void LCApplyScreenScaleNow(void) {
                                            title:(NSString *)title
                                            tint:(UIColor *)tintColor
                                       titleLabel:(UILabel * __strong *)outTitleLabel
-                                          action:(SEL)action {
+                                          action:(SEL)action
+                                       pointSize:(CGFloat)pointSize {
     UIButton *btn = [UIButton buttonWithType:UIButtonTypeCustom];
     btn.translatesAutoresizingMaskIntoConstraints = NO;
     // 全屏版：Dock 按钮做成方形图标块（和苹果 Dock 里的方形 App 图标一样，圆角 15.5），底色微微亮起
@@ -1864,7 +1865,7 @@ static void LCApplyScreenScaleNow(void) {
     [btn addTarget:self action:@selector(handleTileTouchUp:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
     [btn addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
 
-    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:44.0 weight:UIImageSymbolWeightSemibold];
+    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:pointSize weight:UIImageSymbolWeightSemibold];
     UIImageView *iv = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbolName withConfiguration:cfg]];
     iv.translatesAutoresizingMaskIntoConstraints = NO;
     iv.userInteractionEnabled = NO;
@@ -1879,8 +1880,8 @@ static void LCApplyScreenScaleNow(void) {
         [btn.widthAnchor constraintEqualToConstant:69.0],
         [iv.centerXAnchor constraintEqualToAnchor:btn.centerXAnchor],
         [iv.centerYAnchor constraintEqualToAnchor:btn.centerYAnchor],
-        [iv.widthAnchor constraintEqualToConstant:44.0],
-        [iv.heightAnchor constraintEqualToConstant:44.0]
+        [iv.widthAnchor constraintEqualToConstant:pointSize],
+        [iv.heightAnchor constraintEqualToConstant:pointSize]
     ]];
     return btn;
 }
@@ -2026,7 +2027,8 @@ static void LCApplyScreenScaleNow(void) {
                                                            title:@"主页"
                                                            tint:[UIColor colorWithRed:0.45 green:0.78 blue:1.0 alpha:1.0]
                                                       titleLabel:nil
-                                                          action:@selector(handleClose)];
+                                                          action:@selector(handleClose)
+                                                       pointSize:50.0];
     UILongPressGestureRecognizer *homeLP = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleHomeLongPress:)];
     homeLP.minimumPressDuration = 0.5;
     [_homeActionButton addGestureRecognizer:homeLP];
@@ -2036,35 +2038,40 @@ static void LCApplyScreenScaleNow(void) {
                                                             title:@"缩放"
                                                             tint:[UIColor colorWithRed:0.68 green:0.65 blue:1.0 alpha:1.0]
                                                        titleLabel:&_scaleActionTitleLabel
-                                                           action:@selector(handleToggleScalePopover)];
+                                                           action:@selector(handleToggleScalePopover)
+                                                        pointSize:44.0];
     [_bottomButtonsStack addArrangedSubview:_scaleActionButton];
 
     _pipActionButton = [self createBottomActionButtonWithSymbol:@"pip"
                                                           title:@"画中画"
                                                           tint:[UIColor colorWithRed:0.42 green:0.90 blue:0.92 alpha:1.0]
                                                      titleLabel:&_pipActionTitleLabel
-                                                         action:@selector(handlePiPRowTapped)];
+                                                         action:@selector(handlePiPRowTapped)
+                                                      pointSize:44.0];
     [_bottomButtonsStack addArrangedSubview:_pipActionButton];
 
     _fullscreenActionButton = [self createBottomActionButtonWithSymbol:@"viewfinder"
                                                                  title:@"全屏"
                                                                  tint:[UIColor colorWithRed:1.0 green:0.76 blue:0.35 alpha:1.0]
                                                             titleLabel:&_fullscreenActionTitleLabel
-                                                                action:@selector(handleTrueFullscreenTapped)];
+                                                                action:@selector(handleTrueFullscreenTapped)
+                                                             pointSize:44.0];
     [_bottomButtonsStack addArrangedSubview:_fullscreenActionButton];
 
     _rotateActionButton = [self createBottomActionButtonWithSymbol:@"rotate.right.fill"
                                                              title:@"旋转"
                                                              tint:[UIColor colorWithRed:0.50 green:0.90 blue:0.62 alpha:1.0]
                                                         titleLabel:&_rotateActionTitleLabel
-                                                            action:@selector(handleRotateButtonTapped)];
+                                                            action:@selector(handleRotateButtonTapped)
+                                                         pointSize:44.0];
     [_bottomButtonsStack addArrangedSubview:_rotateActionButton];
 
     _settingsActionButton = [self createBottomActionButtonWithSymbol:@"slider.horizontal.3"
                                                                title:@"微珠"
                                                                tint:[UIColor colorWithRed:0.78 green:0.84 blue:1.0 alpha:1.0]
                                                           titleLabel:nil
-                                                              action:@selector(handleOpenSettingsTapped)];
+                                                              action:@selector(handleOpenSettingsTapped)
+                                                           pointSize:44.0];
     [_bottomButtonsStack addArrangedSubview:_settingsActionButton];
 }
 
