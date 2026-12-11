@@ -4946,7 +4946,8 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
             Method method = class_getClassMethod([UIImage class], lcSel);
             if (method) {
                 LCGenIconFunc func = (LCGenIconFunc)method_getImplementation(method);
-                UIImage *icon = func([UIImage class], lcSel, bundleURL, 0, YES);
+                // 全屏版：图标不画额外边框（深色面板上边框会显成白边，圆角由图标格子自己裁）
+                UIImage *icon = func([UIImage class], lcSel, bundleURL, 0, NO);
                 if (icon && icon.size.width > 0) {
                     [s_tweakIconCache setObject:icon forKey:appPath];
                     return icon;
@@ -4980,7 +4981,8 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
                         ((void (*)(id, SEL, NSInteger))objc_msgSend)(descriptor, NSSelectorFromString(@"setAppearance:"), 0);
                     }
                     if ([descriptor respondsToSelector:NSSelectorFromString(@"setDrawBorder:")]) {
-                        ((void (*)(id, SEL, BOOL))objc_msgSend)(descriptor, NSSelectorFromString(@"setDrawBorder:"), YES);
+                        // 全屏版：不画系统图标边框，深色面板上会显成白边
+                        ((void (*)(id, SEL, BOOL))objc_msgSend)(descriptor, NSSelectorFromString(@"setDrawBorder:"), NO);
                     }
                     if ([descriptor respondsToSelector:NSSelectorFromString(@"setShouldApplyMask:")]) {
                         ((void (*)(id, SEL, BOOL))objc_msgSend)(descriptor, NSSelectorFromString(@"setShouldApplyMask:"), YES);
