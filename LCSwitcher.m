@@ -1742,9 +1742,6 @@ static void LCApplyScreenScaleNow(void) {
     [CATransaction setDisableActions:YES];
     _contentContainerView.frame = self.bounds;
     _glassSheenLayer.frame = _contentContainerView.bounds;
-    _borderGradientLayer.frame = _contentContainerView.bounds;
-    CGRect borderRect = CGRectInset(_contentContainerView.bounds, 0.5, 0.5);
-    _borderMaskLayer.path = [UIBezierPath bezierPathWithRoundedRect:borderRect cornerRadius:0.0].CGPath;
     self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:0.0].CGPath;
     [CATransaction commit];
 
@@ -1821,22 +1818,7 @@ static void LCApplyScreenScaleNow(void) {
     [self setupControlsPanel];
     [_contentContainerView addSubview:_controlsPanel];
 
-    // 外圈方向性高光折射边框（左上受光最亮，右下柔和回光，置于最顶层）
-    _borderGradientLayer = [CAGradientLayer layer];
-    _borderGradientLayer.colors = @[
-        (__bridge id)[UIColor colorWithWhite:1.0 alpha:0.42].CGColor,
-        (__bridge id)[UIColor colorWithWhite:1.0 alpha:0.10].CGColor,
-        (__bridge id)[UIColor colorWithWhite:1.0 alpha:0.24].CGColor
-    ];
-    _borderGradientLayer.locations = @[@0.0, @0.48, @1.0];
-    _borderGradientLayer.startPoint = CGPointMake(0.0, 0.0);
-    _borderGradientLayer.endPoint = CGPointMake(1.0, 1.0);
-    _borderMaskLayer = [CAShapeLayer layer];
-    _borderMaskLayer.fillColor = [UIColor clearColor].CGColor;
-    _borderMaskLayer.strokeColor = [UIColor whiteColor].CGColor;
-    _borderMaskLayer.lineWidth = 1.0;
-    _borderGradientLayer.mask = _borderMaskLayer;
-    [_contentContainerView.layer addSublayer:_borderGradientLayer];
+    // 全屏版：去掉外圈高光边框（深色全屏面板上会显成一圈白边）
 
     // 全屏版：底部 Dock 的底边约束单独存一份，离底边 16pt（苹果 Dock 实测）
     _controlsPanelBottomConstraint = [_controlsPanel.bottomAnchor constraintEqualToAnchor:_contentContainerView.bottomAnchor constant:-16.0];
@@ -1940,8 +1922,7 @@ static void LCApplyScreenScaleNow(void) {
     _scalePopoverBar.backgroundColor = [UIColor colorWithRed:0.08 green:0.09 blue:0.14 alpha:0.68];
     _scalePopoverBar.layer.cornerRadius = 18.0;
     _scalePopoverBar.layer.cornerCurve = kCACornerCurveContinuous;
-    _scalePopoverBar.layer.borderWidth = 0.6;
-    _scalePopoverBar.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.18].CGColor;
+    _scalePopoverBar.layer.borderWidth = 0.0;
     _scalePopoverBar.clipsToBounds = YES;
     _scalePopoverBar.hidden = YES;
     _scalePopoverBar.alpha = 0.0;
@@ -2027,8 +2008,7 @@ static void LCApplyScreenScaleNow(void) {
     _bottomDockContainer.backgroundColor = [UIColor colorWithRed:0.07 green:0.08 blue:0.12 alpha:0.62];
     _bottomDockContainer.layer.cornerRadius = 32.0;
     _bottomDockContainer.layer.cornerCurve = kCACornerCurveContinuous;
-    _bottomDockContainer.layer.borderWidth = 0.65;
-    _bottomDockContainer.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.18].CGColor;
+    _bottomDockContainer.layer.borderWidth = 0.0;
     _bottomDockContainer.clipsToBounds = YES;
     UIVisualEffectView *dockBlur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterialDark]];
     dockBlur.frame = _bottomDockContainer.bounds;
