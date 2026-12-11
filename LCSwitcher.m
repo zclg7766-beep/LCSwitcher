@@ -1801,11 +1801,7 @@ static void LCApplyScreenScaleNow(void) {
     _scrollView.contentInset = UIEdgeInsetsMake(14.0, 0.0, 76.0, 0.0);
     [_contentContainerView addSubview:_scrollView];
 
-    // 全屏版：面板内向右滑回到 LiveContainer 主界面；滚动手势先等右滑手势失败，避免右滑被上下滚动吃掉
-    UISwipeGestureRecognizer *homeSwipe = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(handleDrawerSwipeHome:)];
-    homeSwipe.direction = UISwipeGestureRecognizerDirectionRight;
-    [self addGestureRecognizer:homeSwipe];
-    [_scrollView.panGestureRecognizer requireGestureRecognizerToFail:homeSwipe];
+    // 全屏版：右滑回主页已删掉（和客体 App 自己的左右滑手势冲突）；点底部小房子就是关闭面板
 
     _stackView = [[UIStackView alloc] init];
     _stackView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1844,12 +1840,6 @@ static void LCApplyScreenScaleNow(void) {
 - (void)handleClose {
     if (self.onUserInteraction) self.onUserInteraction();
     if (self.onClose) self.onClose();
-}
-
-// 全屏版：面板内向右滑，回到 LiveContainer 主界面（与底部主页按钮相同）
-- (void)handleDrawerSwipeHome:(UISwipeGestureRecognizer *)gesture {
-    if (gesture.state != UIGestureRecognizerStateRecognized) return;
-    [self handleReturnHome];
 }
 
 - (void)handleReturnHome {
@@ -2036,7 +2026,7 @@ static void LCApplyScreenScaleNow(void) {
                                                            title:@"主页"
                                                            tint:[UIColor colorWithRed:0.45 green:0.78 blue:1.0 alpha:1.0]
                                                       titleLabel:nil
-                                                          action:@selector(handleReturnHome)];
+                                                          action:@selector(handleClose)];
     UILongPressGestureRecognizer *homeLP = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleHomeLongPress:)];
     homeLP.minimumPressDuration = 0.5;
     [_homeActionButton addGestureRecognizer:homeLP];
