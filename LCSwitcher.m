@@ -1705,6 +1705,7 @@ static void LCApplyScreenScaleNow(void) {
     CAGradientLayer *_borderGradientLayer;
     CAShapeLayer *_borderMaskLayer;
     UIView *_controlsPanel;
+    NSLayoutConstraint *_controlsPanelBottomConstraint;
     UIStackView *_controlsStack;
     UIView *_scalePopoverBar;
     BOOL _isScalePopoverOpen;
@@ -1747,11 +1748,13 @@ static void LCApplyScreenScaleNow(void) {
     self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:0.0].CGPath;
     [CATransaction commit];
 
-    // 全屏版：面板顶到屏幕顶 edge，图标区顶部留出状态栏安全区，避免顶到灵动岛
+    // 全屏版：面板顶到屏幕顶 edge、底到屏幕底 edge，像真桌面一样；底部 Dock 留出 Home 指示条安全区
+    _controlsPanelBottomConstraint.constant = -(self.safeAreaInsets.bottom + 11.0);
     if (_scrollView) {
         CGFloat topInset = self.safeAreaInsets.top + 14.0;
-        if (_scrollView.contentInset.top != topInset) {
-            _scrollView.contentInset = UIEdgeInsetsMake(topInset, 0.0, _isScalePopoverOpen ? 154.0 : 76.0, 0.0);
+        CGFloat bottomInset = (_isScalePopoverOpen ? 198.0 : 120.0) + self.safeAreaInsets.bottom;
+        if (_scrollView.contentInset.top != topInset || _scrollView.contentInset.bottom != bottomInset) {
+            _scrollView.contentInset = UIEdgeInsetsMake(topInset, 0.0, bottomInset, 0.0);
         }
     }
 }
@@ -1829,6 +1832,9 @@ static void LCApplyScreenScaleNow(void) {
     _borderGradientLayer.mask = _borderMaskLayer;
     [_contentContainerView.layer addSublayer:_borderGradientLayer];
 
+    // 全屏版：底部 Dock 的底边约束单独存一份，跟着安全区走（Home 指示条上面 11pt）
+    _controlsPanelBottomConstraint = [_controlsPanel.bottomAnchor constraintEqualToAnchor:_contentContainerView.bottomAnchor constant:-11.0];
+
     [NSLayoutConstraint activateConstraints:@[
         [_scrollView.topAnchor constraintEqualToAnchor:_contentContainerView.topAnchor],
         [_scrollView.leadingAnchor constraintEqualToAnchor:_contentContainerView.leadingAnchor],
@@ -1837,7 +1843,7 @@ static void LCApplyScreenScaleNow(void) {
 
         [_controlsPanel.leadingAnchor constraintEqualToAnchor:_contentContainerView.leadingAnchor constant:11.0],
         [_controlsPanel.trailingAnchor constraintEqualToAnchor:_contentContainerView.trailingAnchor constant:-11.0],
-        [_controlsPanel.bottomAnchor constraintEqualToAnchor:_contentContainerView.bottomAnchor constant:-11.0],
+        _controlsPanelBottomConstraint,
 
         [_stackView.topAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.topAnchor],
         [_stackView.leadingAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.leadingAnchor constant:12.0],
@@ -1873,7 +1879,7 @@ static void LCApplyScreenScaleNow(void) {
     [btn addTarget:self action:@selector(handleTileTouchUp:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
     [btn addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
 
-    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:16.0 weight:UIImageSymbolWeightSemibold];
+    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:28.0 weight:UIImageSymbolWeightSemibold];
     UIImageView *iv = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbolName withConfiguration:cfg]];
     iv.translatesAutoresizingMaskIntoConstraints = NO;
     iv.userInteractionEnabled = NO;
@@ -1884,11 +1890,12 @@ static void LCApplyScreenScaleNow(void) {
     if (outTitleLabel) *outTitleLabel = nil;
 
     [NSLayoutConstraint activateConstraints:@[
-        [btn.heightAnchor constraintEqualToConstant:38.0],
+        [btn.heightAnchor constraintEqualToConstant:60.0],
+        [btn.widthAnchor constraintEqualToConstant:60.0],
         [iv.centerXAnchor constraintEqualToAnchor:btn.centerXAnchor],
         [iv.centerYAnchor constraintEqualToAnchor:btn.centerYAnchor],
-        [iv.widthAnchor constraintEqualToConstant:19.0],
-        [iv.heightAnchor constraintEqualToConstant:19.0]
+        [iv.widthAnchor constraintEqualToConstant:28.0],
+        [iv.heightAnchor constraintEqualToConstant:28.0]
     ]];
     return btn;
 }
@@ -2006,7 +2013,7 @@ static void LCApplyScreenScaleNow(void) {
     _bottomDockContainer = [[UIView alloc] init];
     _bottomDockContainer.translatesAutoresizingMaskIntoConstraints = NO;
     _bottomDockContainer.backgroundColor = [UIColor colorWithRed:0.07 green:0.08 blue:0.12 alpha:0.62];
-    _bottomDockContainer.layer.cornerRadius = 22.0;
+    _bottomDockContainer.layer.cornerRadius = 28.0;
     _bottomDockContainer.layer.cornerCurve = kCACornerCurveContinuous;
     _bottomDockContainer.layer.borderWidth = 0.65;
     _bottomDockContainer.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.18].CGColor;
@@ -2022,11 +2029,11 @@ static void LCApplyScreenScaleNow(void) {
     _bottomButtonsStack.axis = UILayoutConstraintAxisHorizontal;
     _bottomButtonsStack.spacing = 4.0;
     _bottomButtonsStack.alignment = UIStackViewAlignmentCenter;
-    _bottomButtonsStack.distribution = UIStackViewDistributionFillEqually;
+    _bottomButtonsStack.distribution = UIStackViewDistributionEqualSpacing;
     [_bottomDockContainer addSubview:_bottomButtonsStack];
 
     [NSLayoutConstraint activateConstraints:@[
-        [_bottomDockContainer.heightAnchor constraintEqualToConstant:48.0],
+        [_bottomDockContainer.heightAnchor constraintEqualToConstant:92.0],
         [_bottomButtonsStack.leadingAnchor constraintEqualToAnchor:_bottomDockContainer.leadingAnchor constant:6.0],
         [_bottomButtonsStack.trailingAnchor constraintEqualToAnchor:_bottomDockContainer.trailingAnchor constant:-6.0],
         [_bottomButtonsStack.topAnchor constraintEqualToAnchor:_bottomDockContainer.topAnchor constant:5.0],
@@ -2094,7 +2101,7 @@ static void LCApplyScreenScaleNow(void) {
     [UIView animateWithDuration:0.24 delay:0 usingSpringWithDamping:0.86 initialSpringVelocity:0.4 options:UIViewAnimationOptionCurveEaseInOut animations:^{
         self->_scalePopoverBar.alpha = expand ? 1.0 : 0.0;
         self->_scaleActionButton.backgroundColor = expand ? [[UIColor systemIndigoColor] colorWithAlphaComponent:0.35] : [UIColor clearColor];
-        self->_scrollView.contentInset = UIEdgeInsetsMake(self.safeAreaInsets.top + 14.0, 0.0, expand ? 154.0 : 76.0, 0.0);
+        self->_scrollView.contentInset = UIEdgeInsetsMake(self.safeAreaInsets.top + 14.0, 0.0, (expand ? 198.0 : 120.0) + self.safeAreaInsets.bottom, 0.0);
         [self layoutIfNeeded];
     } completion:^(BOOL finished) {
         if (!self->_isScalePopoverOpen) {
@@ -2266,7 +2273,8 @@ static void LCApplyScreenScaleNow(void) {
             [_stackView addArrangedSubview:rowCard];
         }
     } else {
-        _stackView.spacing = 11.0;
+        // 苹果桌面行距：4 列时行与行之间 24pt，和主屏幕一样
+        _stackView.spacing = (columns == 4) ? 24.0 : 11.0;
         for (NSUInteger i = 0; i < count; i += columns) {
             UIStackView *rowStack = [[UIStackView alloc] init];
             rowStack.axis = UILayoutConstraintAxisHorizontal;
@@ -2476,14 +2484,15 @@ static void LCApplyScreenScaleNow(void) {
     tile.translatesAutoresizingMaskIntoConstraints = NO;
     tile.backgroundColor = [UIColor clearColor];
 
-    CGFloat iconSide = (columns == 5) ? 38.0 : (columns == 3 ? 48.0 : 44.0);
+    // 苹果桌面尺寸：4 列时图标 60pt（和 iPhone 主屏幕一样大）
+    CGFloat iconSide = (columns == 5) ? 38.0 : (columns == 3 ? 48.0 : 60.0);
     UIImage *rawIcon = app.icon ?: [UIImage systemImageNamed:@"app.fill"];
     UIImageView *iconView = [[UIImageView alloc] init];
     // 全彩原生图标展示（告别灰白图标），通过右上角发光状态点区分前台/后台运行态
     iconView.image = rawIcon;
     iconView.alpha = isRunning ? 1.0 : 0.90;
     iconView.contentMode = UIViewContentModeScaleAspectFill;
-    iconView.layer.cornerRadius = (columns == 5) ? 9.5 : 12.0;
+    iconView.layer.cornerRadius = (columns == 5) ? 9.5 : 13.5;
     iconView.layer.cornerCurve = kCACornerCurveContinuous;
     iconView.clipsToBounds = YES;
     iconView.layer.borderWidth = isForeground ? 1.4 : 0.0;
@@ -2532,7 +2541,7 @@ static void LCApplyScreenScaleNow(void) {
         nameLabel.translatesAutoresizingMaskIntoConstraints = NO;
         nameLabel.userInteractionEnabled = NO;
         nameLabel.text = app.name;
-        nameLabel.font = [UIFont systemFontOfSize:(columns == 5 ? 9.5 : 10.5) weight:(isForeground ? UIFontWeightSemibold : UIFontWeightRegular)];
+        nameLabel.font = [UIFont systemFontOfSize:(columns == 5 ? 9.5 : 12.0) weight:(isForeground ? UIFontWeightSemibold : UIFontWeightRegular)];
         nameLabel.textColor = isRunning ? [UIColor colorWithWhite:1.0 alpha:(isForeground ? 1.0 : 0.88)] : [UIColor colorWithWhite:1.0 alpha:0.52];
         nameLabel.textAlignment = NSTextAlignmentCenter;
         nameLabel.numberOfLines = 1;
@@ -3936,9 +3945,9 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
     CGFloat edgeX = _isBeadPinnedRight ? (size.width - edgeW) : 0.0;
     _edgeSwipeView.frame = CGRectMake(edgeX, safeTop + 20.0, edgeW, MAX(size.height - safeTop - safeBottom - 40.0, 120.0));
 
-    // 全屏版：抽屉铺满整个屏幕，顶到屏幕顶 edge（状态栏落在面板上），底下留安全区
+    // 全屏版：抽屉铺满整个屏幕，顶到屏幕顶 edge（状态栏落在面板上），底到屏幕底 edge，不留黑边
     CGFloat drawerActualW = size.width;
-    CGFloat drawerH = size.height - safeBottom;
+    CGFloat drawerH = size.height;
     CGFloat drawerY = 0.0;
 
     if (CGAffineTransformIsIdentity(self.drawerView.transform)) {
@@ -4022,9 +4031,9 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
     UIEdgeInsets insets = self.view.safeAreaInsets;
     CGFloat safeTop = insets.top > 0 ? insets.top : 44.0;
     CGFloat safeBottom = insets.bottom > 0 ? insets.bottom : 34.0;
-    // 全屏版：抽屉铺满整个屏幕，顶到屏幕顶 edge（状态栏落在面板上），底下留安全区
+    // 全屏版：抽屉铺满整个屏幕，顶到屏幕顶 edge（状态栏落在面板上），底到屏幕底 edge，不留黑边
     CGFloat drawerActualW = size.width;
-    CGFloat drawerH = size.height - safeBottom;
+    CGFloat drawerH = size.height;
     CGFloat drawerY = 0.0;
 
     CGFloat openX = 0.0;
