@@ -1746,6 +1746,14 @@ static void LCApplyScreenScaleNow(void) {
     _borderMaskLayer.path = [UIBezierPath bezierPathWithRoundedRect:borderRect cornerRadius:0.0].CGPath;
     self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:0.0].CGPath;
     [CATransaction commit];
+
+    // 全屏版：面板顶到屏幕顶 edge，图标区顶部留出状态栏安全区，避免顶到灵动岛
+    if (_scrollView) {
+        CGFloat topInset = self.safeAreaInsets.top + 14.0;
+        if (_scrollView.contentInset.top != topInset) {
+            _scrollView.contentInset = UIEdgeInsetsMake(topInset, 0.0, _isScalePopoverOpen ? 154.0 : 76.0, 0.0);
+        }
+    }
 }
 
 - (void)setupUI {
@@ -2086,7 +2094,7 @@ static void LCApplyScreenScaleNow(void) {
     [UIView animateWithDuration:0.24 delay:0 usingSpringWithDamping:0.86 initialSpringVelocity:0.4 options:UIViewAnimationOptionCurveEaseInOut animations:^{
         self->_scalePopoverBar.alpha = expand ? 1.0 : 0.0;
         self->_scaleActionButton.backgroundColor = expand ? [[UIColor systemIndigoColor] colorWithAlphaComponent:0.35] : [UIColor clearColor];
-        self->_scrollView.contentInset = UIEdgeInsetsMake(14.0, 0.0, expand ? 154.0 : 76.0, 0.0);
+        self->_scrollView.contentInset = UIEdgeInsetsMake(self.safeAreaInsets.top + 14.0, 0.0, expand ? 154.0 : 76.0, 0.0);
         [self layoutIfNeeded];
     } completion:^(BOOL finished) {
         if (!self->_isScalePopoverOpen) {
@@ -3523,7 +3531,7 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
 
 @end
 
-@interface LCSwitcherOverlayController : UIViewController
+@interface LCSwitcherOverlayController : UIViewController <UIGestureRecognizerDelegate>
 
 @property (nonatomic, strong) LCSwitcherBeadView *beadView;
 @property (nonatomic, strong) LCSwitcherDrawerView *drawerView;
@@ -3755,6 +3763,11 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
     self.drawerView.onUserInteraction = ^{
         [weakSelf resetInactivityTimer];
     };
+    // 全屏版：面板内向右滑动，回到 LiveContainer 主界面（与底部主页按钮相同）
+    UISwipeGestureRecognizer *homeSwipe = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(handleDrawerSwipeHome:)];
+    homeSwipe.direction = UISwipeGestureRecognizerDirectionRight;
+    homeSwipe.delegate = self;
+    [self.drawerView addGestureRecognizer:homeSwipe];
     [self.view addSubview:self.drawerView];
 
     // 2.5 多任务切换器使用独立窗口，这里只监听会话变化
@@ -3923,10 +3936,10 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
     CGFloat edgeX = _isBeadPinnedRight ? (size.width - edgeW) : 0.0;
     _edgeSwipeView.frame = CGRectMake(edgeX, safeTop + 20.0, edgeW, MAX(size.height - safeTop - safeBottom - 40.0, 120.0));
 
-    // 全屏版：抽屉铺满整个屏幕（安全区内），不再是居中的小悬浮窗
+    // 全屏版：抽屉铺满整个屏幕，顶到屏幕顶 edge（状态栏落在面板上），底下留安全区
     CGFloat drawerActualW = size.width;
-    CGFloat drawerH = size.height - safeTop - safeBottom;
-    CGFloat drawerY = safeTop;
+    CGFloat drawerH = size.height - safeBottom;
+    CGFloat drawerY = 0.0;
 
     if (CGAffineTransformIsIdentity(self.drawerView.transform)) {
         if (self.isDrawerOpen) {
@@ -3977,6 +3990,22 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
     }
 }
 
+// 全屏版：面板内向右滑动，回到 LiveContainer 主界面（与底部主页按钮相同）
+- (void)handleDrawerSwipeHome:(UISwipeGestureRecognizer *)gesture {
+    if (gesture.state != UIGestureRecognizerStateRecognized) return;
+    if (!self.isDrawerOpen) return;
+    UIImpactFeedbackGenerator *feedback = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
+    [feedback impactOccurred];
+    [self setDrawerOpen:NO animated:YES];
+    [LCSwitcher presentTransitionAndReturnHomeWithCompletion:nil];
+}
+
+// 全屏版：右滑手势要和图标网格的上下滚动同时识别，否则会被滚动手势吃掉
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
+    if ([gestureRecognizer isKindOfClass:[UISwipeGestureRecognizer class]]) return YES;
+    return NO;
+}
+
 - (void)setDrawerOpen:(BOOL)open animated:(BOOL)animated {
     if (open && self.isTaskSwitcherOpen) {
         [self setTaskSwitcherOpen:NO animated:NO];
@@ -3993,10 +4022,10 @@ static const CGFloat LCTaskCardHeaderHeight = 38.0;
     UIEdgeInsets insets = self.view.safeAreaInsets;
     CGFloat safeTop = insets.top > 0 ? insets.top : 44.0;
     CGFloat safeBottom = insets.bottom > 0 ? insets.bottom : 34.0;
-    // 全屏版：抽屉铺满整个屏幕（安全区内），不再是居中的小悬浮窗
+    // 全屏版：抽屉铺满整个屏幕，顶到屏幕顶 edge（状态栏落在面板上），底下留安全区
     CGFloat drawerActualW = size.width;
-    CGFloat drawerH = size.height - safeTop - safeBottom;
-    CGFloat drawerY = safeTop;
+    CGFloat drawerH = size.height - safeBottom;
+    CGFloat drawerY = 0.0;
 
     CGFloat openX = 0.0;
     CGFloat beadCenterY = self.beadView.center.y;
